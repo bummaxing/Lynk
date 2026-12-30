@@ -87,6 +87,7 @@ async function likesTab(){const l=ok(await db.rpc('likers'));
  app.querySelectorAll('.item').forEach(el=>el.querySelector('button').onclick=async()=>{ok(await db.from('swipes').upsert({from_id:uid,to_id:el.dataset.id,kind:'like'}));matchTab()});}
 async function matchTab(){const l=ok(await db.rpc('matches'));
  view('<h1>Matches</h1>'+(l.map(p=>item(p,'Chat')).join('')||'<p>No matches yet. Keep swiping.</p>'));
+ if(window.Notification&&Notification.permission=='default'){app.insertAdjacentHTML('beforeend','<button class="go" id="nt">Turn on message notifications</button>');$('#nt').onclick=async()=>{await Notification.requestPermission();$('#nt').remove()}}
  app.querySelectorAll('.item').forEach(el=>el.querySelector('button').onclick=()=>chat(l.find(p=>p.id==el.dataset.id)));}
 
 function chat(p){view(`<h2>${esc(p.name)}</h2><div class="row"><button id="un">Unmatch</button><button id="rp">Report</button></div><div id="log"></div><input id="t" maxlength="1000" placeholder="Message"><button class="go" id="send">Send</button>`);
@@ -125,5 +126,14 @@ function profile(){const m=me||{wants:[],photos:[],min_age:18,max_age:99},G=['Ma
 const icons={Swipe:'M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1-5 3-6 0 2 1 3 2 3 2-3 1-7 2-10z',Likes:'M12 20S3 14.5 3 8.8C3 4.500 9 3 12 7c3-4 9-2.500 9 1.800C21 14.500 12 20 12 20z',Chat:'M12 3a9 9 0 1 1-4.500 16.800L3 21l1.300-4.200A9 9 0 0 1 12 3z',Profile:'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c0-4 3.500-6 8-6s8 2 8 6z'};
 async function badge(){const n=ok(await db.rpc('likers')).length,b=$('#nav').children[1];b.querySelector('b')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<b>${n}</b>`)}
 [['Swipe',swipeTab],['Likes',likesTab],['Chat',matchTab],['Profile',profile]].forEach(([t,f],i)=>{const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${icons[t]}"/></svg>${t}`;if(!i)b.className='on';b.onclick=()=>{[...$('#nav').children].forEach(x=>x.classList.toggle('on',x==b));f();badge()};$('#nav').append(b)});
+navigator.serviceWorker?.register('sw.js');
+let unread=null;
+async function watch(){if(!me||$('#nav').hidden){unread=null;return}
+ const r=await db.rpc('matches');if(r.error)return;
+ const n=r.data.reduce((t,p)=>t+p.unread,0),b=$('#nav').children[2];
+ b.querySelector('b')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<b>${n}</b>`);
+ if(unread!=null&&n>unread&&window.Notification&&Notification.permission=='granted'&&(document.hidden||!$('#t'))){const w=await navigator.serviceWorker.ready;w.showNotification('Lynk',{body:'You have a new message',tag:'msg'})}
+ unread=n}
+setInterval(watch,10000);
 start();
 </script></body></html>
