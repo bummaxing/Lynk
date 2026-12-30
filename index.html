@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lynk</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1033;--card:#2e1c4d;--ink:#fff4ec;--hot:#ff5d73;--sun:#ffc857}
+*{box-sizing:border-box}body{margin:0 auto;max-width:460px;padding:16px 16px 90px;background:var(--bg);color:var(--ink);font:500 16px 'Bricolage Grotesque',system-ui,sans-serif}
+h1{font-size:44px;margin:4px 0 16px;letter-spacing:-.03em}
+input,select,textarea,button{font:inherit;border-radius:12px;border:1px solid #6b5691;padding:12px;background:var(--card);color:var(--ink)}
+input,select,textarea{width:100%;margin:4px 0 12px}input[type=checkbox]{width:auto}
+button{cursor:pointer}.go{background:var(--hot);border:0;color:#1d1033;font-weight:800;width:100%;margin-bottom:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+#card{position:relative;height:62vh;border-radius:24px;overflow:hidden;background:var(--card) center/cover;touch-action:none;user-select:none}
+#card div{position:absolute;bottom:0;left:0;right:0;padding:60px 18px 16px;background:linear-gradient(transparent,#1d1033)}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0}.item img,.ph{width:64px;height:64px;border-radius:50%;object-fit:cover}.item span{flex:1}
+.msg{padding:10px 14px;border-radius:16px;background:var(--card);width:fit-content;max-width:80%;margin:6px 0;overflow-wrap:anywhere}.mine{margin-left:auto;background:var(--sun);color:#1d1033}
+</style></head><body><main id="app"></main><nav id="nav" hidden></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// PASTE YOUR SUPABASE PROJECT URL AND ANON KEY HERE
+const URL_='https://qrbpzxkmagsjjgtvykte.supabase.co', KEY='sb_publishable_qYe-pxOdxMHqR2e6CGajBA_yBuvGUmL';
+const db=supabase.createClient(URL_,KEY), $=s=>document.querySelector(s), app=$('#app');
+let uid, me, cards=[], last, timer;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const src=p=>p?db.storage.from('photos').getPublicUrl(p).data.publicUrl:'';
+const ok=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data};
+const view=h=>{clearInterval(timer);app.innerHTML=h};
+
+function login(){$('#nav').hidden=true;view(`<h1>Lynk</h1><p>No strings. Your city only. 18+.</p>
+<input id="e" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
+<button class="go" id="in">Log in</button><button class="go" id="up">Sign up</button>`);
+ const creds=()=>({email:$('#e').value,password:$('#pw').value});
+ $('#in').onclick=async()=>{ok(await db.auth.signInWithPassword(creds()));start()};
+ $('#up').onclick=async()=>{const d=ok(await db.auth.signUp(creds()));d.session?start():alert('Check your email, then log in.')};}
+
+async function start(){const s=(await db.auth.getSession()).data.session;if(!s)return login();uid=s.user.id;
+ me=ok(await db.from('profiles').select().eq('id',uid).maybeSingle());
+ if(!me)return profile();
+ view('<p>Finding your location…</p>');
+ navigator.geolocation.getCurrentPosition(async g=>{
+  ok(await db.from('locations').upsert({id:uid,lat:+g.coords.latitude.toFixed(2),lng:+g.coords.longitude.toFixed(2)}));
+  await db.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',uid);
+  $('#nav').hidden=false;swipeTab();
+ },()=>view('<p>Turn on location for this site, then reload. It is needed to show people within 50 km.</p>'));}
+
+async function swipeTab(){cards=ok(await db.rpc('deck'));draw()}
+function draw(){const p=cards[0];
+ view(`${p?`<div id="card"><div><h2>${p.super?'⭐ ':''}${esc(p.name)}, ${p.age}</h2><p>${esc(p.bio)}</p><small>${esc(p.tags)}</small></div></div>`:'<h2>No one new nearby</h2><p>Check back later or widen your age range.</p>'}
+ <div class="row"><button id="rw">↩ Rewind</button>${p?'<button id="no">✕ Nope</button><button id="su">⭐ Super</button><button id="yes">♥ Like</button>':''}<button id="bo">⚡ Boost</button>${p?'<button id="rp">Report</button>':''}</div>`);
+ $('#rw').onclick=async()=>{if(!last)return;ok(await db.from('swipes').delete().match({from_id:uid,to_id:last.id}));cards.unshift(last);last=null;draw()};
+ $('#bo').onclick=async()=>{ok(await db.from('profiles').update({boost_until:new Date(Date.now()+18e5).toISOString()}).eq('id',uid));alert('Boosted for 30 minutes.')};
+ if(!p)return;
+ $('#no').onclick=()=>swipe('nope');$('#yes').onclick=()=>swipe('like');$('#su').onclick=()=>swipe('super');
+ $('#rp').onclick=async()=>{if(await report(p.id)){cards.shift();draw()}};
+ const c=$('#card');let i=0,x0,dx,y0,dy;const pic=()=>{if(p.photos[i])c.style.backgroundImage=`url("${encodeURI(src(p.photos[i]))}")`};pic();
+ c.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;dx=dy=0;c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;dy=e.clientY-y0;c.style.transform=`translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/20}deg)`};
+ c.onpointerup=()=>{x0=null;c.style.transform='';
+  if(dx>90)swipe('like');else if(dx<-90)swipe('nope');else if(dy<-110)swipe('super');else if(Math.abs(dx)<6){i=(i+1)%(p.photos.length||1);pic()}};}
+async function swipe(kind){const p=cards.shift();if(!p)return;last=p;
+ ok(await db.from('swipes').upsert({from_id:uid,to_id:p.id,kind}));
+ if(kind!='nope'&&ok(await db.rpc('matched',{other:p.id})))alert("It's a match with "+p.name+'!');
+ cards.length?draw():swipeTab();}
+async function report(id){const reason=prompt('Why are you reporting them? They will also be blocked.');if(!reason)return false;
+ ok(await db.from('reports').insert({from_id:uid,to_id:id,reason}));ok(await db.from('blocks').upsert({from_id:uid,to_id:id}));return true}
+
+const item=(p,btn)=>`<div class="item" data-id="${p.id}">${p.photos[0]?`<img src="${esc(src(p.photos[0]))}" alt="">`:'<i class="ph"></i>'}<span>${esc(p.name)}, ${p.age}${p.unread?` (${p.unread} new)`:''}<br><small>${esc(p.bio).slice(0,50)}</small></span><button>${btn}</button></div>`;
+async function likesTab(){const l=ok(await db.rpc('likers'));
+ view('<h1>Likes you</h1>'+(l.map(p=>item(p,'♥ Like back')).join('')||'<p>No likes yet. Try a boost.</p>'));
+ app.querySelectorAll('.item').forEach(el=>el.querySelector('button').onclick=async()=>{ok(await db.from('swipes').upsert({from_id:uid,to_id:el.dataset.id,kind:'like'}));matchTab()});}
+async function matchTab(){const l=ok(await db.rpc('matches'));
+ view('<h1>Matches</h1>'+(l.map(p=>item(p,'Chat')).join('')||'<p>No matches yet. Keep swiping.</p>'));
+ app.querySelectorAll('.item').forEach(el=>el.querySelector('button').onclick=()=>chat(l.find(p=>p.id==el.dataset.id)));}
+
+function chat(p){view(`<h2>${esc(p.name)}</h2><div class="row"><button id="un">Unmatch</button><button id="rp">Report</button></div><div id="log"></div><input id="t" maxlength="1000" placeholder="Message"><button class="go" id="send">Send</button>`);
+ let n=-1;
+ const load=async()=>{const m=ok(await db.from('messages').select().or(`and(from_id.eq.${uid},to_id.eq.${p.id}),and(from_id.eq.${p.id},to_id.eq.${uid})`).order('id'));
+  if(!$('#log'))return;
+  const html=m.map(x=>`<div class="msg ${x.from_id==uid?'mine':''}">${esc(x.body)}${x.from_id==uid&&x.read_at?' ✓✓':''}</div>`).join('');
+  $('#log').innerHTML=html;if(m.length!=n){n=m.length;scrollTo(0,1e6)}
+  if(m.some(x=>x.to_id==uid&&!x.read_at))await db.from('messages').update({read_at:new Date().toISOString()}).eq('from_id',p.id).eq('to_id',uid).is('read_at',null)};
+ $('#send').onclick=async()=>{const body=$('#t').value.trim();if(!body)return;$('#t').value='';ok(await db.from('messages').insert({from_id:uid,to_id:p.id,body}));load()};
+ $('#un').onclick=async()=>{if(!confirm('Unmatch?'))return;ok(await db.from('swipes').upsert({from_id:uid,to_id:p.id,kind:'nope'}));matchTab()};
+ $('#rp').onclick=async()=>{if(await report(p.id))matchTab()};
+ load();timer=setInterval(load,3000);}
+
+function profile(){const m=me||{wants:[],photos:[],min_age:18,max_age:99},G=['Man','Woman','Non-binary'];
+ view(`<h1>${me?'Your profile':'Set up'}</h1>
+<label>First name<input id="name" maxlength="30" value="${esc(m.name)}"></label>
+<label>Date of birth (18+ only)<input id="dob" type="date" value="${esc(m.dob)}"></label>
+<label>I am<select id="gender">${G.map(g=>`<option ${g==m.gender?'selected':''}>${g}</option>`).join('')}</select></label>
+<p>Show me</p><div class="row">${G.map(g=>`<label><input type="checkbox" class="w" value="${g}" ${m.wants.includes(g)?'checked':''}> ${g}</label>`).join('')}</div>
+<label>Youngest<input id="min" type="number" min="18" value="${m.min_age}"></label><label>Oldest<input id="max" type="number" min="18" value="${m.max_age}"></label>
+<label>About you<textarea id="bio" maxlength="500">${esc(m.bio)}</textarea></label>
+<label>Interests<input id="tags" value="${esc(m.tags)}"></label>
+<label>Photos (up to 6, replaces current)<input id="ph" type="file" accept="image/*" multiple></label>
+<p><label><input id="inc" type="checkbox" ${m.incognito?'checked':''}> Incognito: only people I like can see me</label></p>
+<button class="go" id="save">Save profile</button>${me?'<button class="go" id="out">Log out</button><button id="del">Delete account</button>':''}`);
+ $('#save').onclick=async()=>{const files=[...$('#ph').files].slice(0,6);let photos=m.photos;
+  if(files.length){photos=[];for(const f of files){const path=uid+'/'+crypto.randomUUID();ok(await db.storage.from('photos').upload(path,f));photos.push(path)}}
+  ok(await db.from('profiles').upsert({id:uid,name:$('#name').value.trim(),dob:$('#dob').value,gender:$('#gender').value,wants:[...document.querySelectorAll('.w:checked')].map(x=>x.value),min_age:+$('#min').value,max_age:+$('#max').value,bio:$('#bio').value,tags:$('#tags').value,incognito:$('#inc').checked,photos}));
+  if(files.length&&m.photos.length)await db.storage.from('photos').remove(m.photos);
+  start()};
+ if(!me)return;
+ $('#out').onclick=async()=>{await db.auth.signOut();me=null;login()};
+ $('#del').onclick=async()=>{if(!confirm('Delete your account for good?'))return;if(me.photos.length)await db.storage.from('photos').remove(me.photos);ok(await db.rpc('delete_me'));await db.auth.signOut();me=null;login()};}
+
+[['Swipe',swipeTab],['Likes',likesTab],['Matches',matchTab],['Profile',profile]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('#nav').append(b)});
+start();
+</script></body></html>
