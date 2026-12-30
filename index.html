@@ -1,20 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lynk</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1d1033;--card:#2e1c4d;--ink:#fff4ec;--hot:#ff5d73;--sun:#ffc857}
-*{box-sizing:border-box}body{margin:0 auto;max-width:460px;padding:16px 16px 90px;background:var(--bg);color:var(--ink);font:500 16px 'Bricolage Grotesque',system-ui,sans-serif}
+:root{--bg:#000;--card:#222226;--ink:#fff4ec;--hot:#ff5d73;--sun:#ffc857}
+*{box-sizing:border-box}body{margin:0 auto;max-width:460px;padding:16px 16px 90px;background:var(--bg);color:var(--ink);font:500 16px 'Outfit',system-ui,sans-serif}
 h1{font-size:44px;margin:4px 0 16px;letter-spacing:-.03em}
-input,select,textarea,button{font:inherit;border-radius:12px;border:1px solid #6b5691;padding:12px;background:var(--card);color:var(--ink)}
+input,select,textarea,button{font:inherit;border-radius:12px;border:1px solid #3a3a40;padding:12px;background:var(--card);color:var(--ink)}
 input,select,textarea{width:100%;margin:4px 0 12px}input[type=checkbox]{width:auto}
-button{cursor:pointer}.go{background:var(--hot);border:0;color:#1d1033;font-weight:800;width:100%;margin-bottom:8px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
-#card{position:relative;height:62vh;border-radius:24px;overflow:hidden;background:var(--card) center/cover;touch-action:none;user-select:none}
-#card div{position:absolute;bottom:0;left:0;right:0;padding:60px 18px 16px;background:linear-gradient(transparent,#1d1033)}
+button{cursor:pointer}.go{background:var(--hot);border:0;color:#000;font-weight:800;width:100%;margin-bottom:8px}
+nav[hidden]{display:none!important}nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+#card{position:relative;height:72vh;border-radius:24px;overflow:hidden;background:var(--card) center/cover;touch-action:none;user-select:none}
+#card div{position:absolute;bottom:0;left:0;right:0;padding:120px 18px 112px;background:linear-gradient(transparent,#0b0614cc 55%,#0b0614);pointer-events:none}
 .row{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;flex-wrap:wrap}
 .item{display:flex;gap:12px;align-items:center;padding:10px 0}.item img,.ph{width:64px;height:64px;border-radius:50%;object-fit:cover}.item span{flex:1}
 .msg{padding:10px 14px;border-radius:16px;background:var(--card);width:fit-content;max-width:80%;margin:6px 0;overflow-wrap:anywhere}.mine{margin-left:auto;background:var(--sun);color:#1d1033}
+.stage{position:relative}.acts{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:16px}
+.acts button{width:50px;height:50px;border-radius:50%;padding:0;border:0;background:#2a2233e6;font-size:22px;color:var(--sun)}
+.acts .big{width:70px;height:70px;font-size:34px}.acts #no{color:var(--hot)}.acts #yes{color:#4be3a0}.acts #su{color:#5cc8ff}
+.empty .acts{position:static;margin-top:20px}
+body{padding:10px 10px 100px}
+nav{gap:0;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{position:relative;background:none;border:0;padding:2px 10px;color:#b9b6bd;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:#fff;font-weight:800}nav svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}nav button.on svg{fill:currentColor}
+nav b{position:absolute;top:-4px;right:2px;background:#d3170f;color:#fff;border-radius:12px;padding:0 7px}
+.stage{background:#111114;border-radius:28px;overflow:hidden;height:calc(100vh - 160px);height:calc(100dvh - 160px);min-height:430px}
+.stage #card{height:calc(100% - 88px);border-radius:28px 28px 0 0;background-color:#111114}
+#card div{padding:130px 18px 8px;background:linear-gradient(transparent,#111114b0 45%,#111114)}
+#card h2{font-size:38px;margin:0 0 6px}#card h2 span{font-weight:500}#card p{margin:0 0 8px}
+#card i{display:inline-block;font-style:normal;background:#000a;border-radius:20px;padding:6px 14px;margin:0 6px 6px 0;font-size:14px}
+.acts{bottom:14px;gap:14px}.acts button,.acts .big{background:#26262a;border:1px solid #38383e}
+.acts button{width:52px;height:52px;color:#8d8790;font-size:24px}.acts .big{width:68px;height:68px;font-size:32px}
+.acts #no{color:#fff}.acts #yes{color:#f0261c;font-size:40px}.acts #su,.acts #rp{color:#9db9ea}
 </style></head><body><main id="app"></main><nav id="nav" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -32,7 +49,7 @@ function login(){$('#nav').hidden=true;view(`<h1>Lynk</h1><p>No strings. Your ci
 <button class="go" id="in">Log in</button><button class="go" id="up">Sign up</button>`);
  const creds=()=>({email:$('#e').value,password:$('#pw').value});
  $('#in').onclick=async()=>{ok(await db.auth.signInWithPassword(creds()));start()};
- $('#up').onclick=async()=>{const d=ok(await db.auth.signUp(creds()));d.session?start():alert('Check your email, then log in.')};}
+ $('#up').onclick=async()=>{const d=ok(await db.auth.signUp({...creds(),options:{emailRedirectTo:location.origin+location.pathname}}));d.session?start():alert('Check your email, then log in.')};}
 
 async function start(){const s=(await db.auth.getSession()).data.session;if(!s)return login();uid=s.user.id;
  me=ok(await db.from('profiles').select().eq('id',uid).maybeSingle());
@@ -41,15 +58,14 @@ async function start(){const s=(await db.auth.getSession()).data.session;if(!s)r
  navigator.geolocation.getCurrentPosition(async g=>{
   ok(await db.from('locations').upsert({id:uid,lat:+g.coords.latitude.toFixed(2),lng:+g.coords.longitude.toFixed(2)}));
   await db.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',uid);
-  $('#nav').hidden=false;swipeTab();
+  $('#nav').hidden=false;[...$('#nav').children].forEach((x,i)=>x.classList.toggle('on',!i));swipeTab();badge();
  },()=>view('<p>Turn on location for this site, then reload. It is needed to show people within 50 km.</p>'));}
 
 async function swipeTab(){cards=ok(await db.rpc('deck'));draw()}
 function draw(){const p=cards[0];
- view(`${p?`<div id="card"><div><h2>${p.super?'⭐ ':''}${esc(p.name)}, ${p.age}</h2><p>${esc(p.bio)}</p><small>${esc(p.tags)}</small></div></div>`:'<h2>No one new nearby</h2><p>Check back later or widen your age range.</p>'}
- <div class="row"><button id="rw">↩ Rewind</button>${p?'<button id="no">✕ Nope</button><button id="su">⭐ Super</button><button id="yes">♥ Like</button>':''}<button id="bo">⚡ Boost</button>${p?'<button id="rp">Report</button>':''}</div>`);
+ view(`<div class="${p?'stage':'empty'}">${p?`<div id="card"><div><h2>${p.super?'★ ':''}${esc(p.name)} <span>${p.age}</span></h2><p>${esc(p.bio)}</p>${String(p.tags||'').split(',').filter(t=>t.trim()).map(t=>`<i>${esc(t.trim())}</i>`).join('')}</div></div>`:'<h2>No one new nearby</h2><p>Check back later or widen your age range.</p>'}
+ <div class="acts"><button id="rw" aria-label="Rewind">↺</button>${p?'<button id="no" class="big" aria-label="Nope">✖</button><button id="su" aria-label="Super like">★</button><button id="yes" class="big" aria-label="Like">♥</button><button id="rp" aria-label="Report">⚑</button>':''}</div></div>`);
  $('#rw').onclick=async()=>{if(!last)return;ok(await db.from('swipes').delete().match({from_id:uid,to_id:last.id}));cards.unshift(last);last=null;draw()};
- $('#bo').onclick=async()=>{ok(await db.from('profiles').update({boost_until:new Date(Date.now()+18e5).toISOString()}).eq('id',uid));alert('Boosted for 30 minutes.')};
  if(!p)return;
  $('#no').onclick=()=>swipe('nope');$('#yes').onclick=()=>swipe('like');$('#su').onclick=()=>swipe('super');
  $('#rp').onclick=async()=>{if(await report(p.id)){cards.shift();draw()}};
@@ -67,7 +83,7 @@ async function report(id){const reason=prompt('Why are you reporting them? They 
 
 const item=(p,btn)=>`<div class="item" data-id="${p.id}">${p.photos[0]?`<img src="${esc(src(p.photos[0]))}" alt="">`:'<i class="ph"></i>'}<span>${esc(p.name)}, ${p.age}${p.unread?` (${p.unread} new)`:''}<br><small>${esc(p.bio).slice(0,50)}</small></span><button>${btn}</button></div>`;
 async function likesTab(){const l=ok(await db.rpc('likers'));
- view('<h1>Likes you</h1>'+(l.map(p=>item(p,'♥ Like back')).join('')||'<p>No likes yet. Try a boost.</p>'));
+ view('<h1>Likes you</h1>'+(l.map(p=>item(p,'♥ Like back')).join('')||'<p>No likes yet. Keep swiping.</p>'));
  app.querySelectorAll('.item').forEach(el=>el.querySelector('button').onclick=async()=>{ok(await db.from('swipes').upsert({from_id:uid,to_id:el.dataset.id,kind:'like'}));matchTab()});}
 async function matchTab(){const l=ok(await db.rpc('matches'));
  view('<h1>Matches</h1>'+(l.map(p=>item(p,'Chat')).join('')||'<p>No matches yet. Keep swiping.</p>'));
@@ -93,7 +109,7 @@ function profile(){const m=me||{wants:[],photos:[],min_age:18,max_age:99},G=['Ma
 <p>Show me</p><div class="row">${G.map(g=>`<label><input type="checkbox" class="w" value="${g}" ${m.wants.includes(g)?'checked':''}> ${g}</label>`).join('')}</div>
 <label>Youngest<input id="min" type="number" min="18" value="${m.min_age}"></label><label>Oldest<input id="max" type="number" min="18" value="${m.max_age}"></label>
 <label>About you<textarea id="bio" maxlength="500">${esc(m.bio)}</textarea></label>
-<label>Interests<input id="tags" value="${esc(m.tags)}"></label>
+<label>Interests (separate with commas)<input id="tags" value="${esc(m.tags)}"></label>
 <label>Photos (up to 6, replaces current)<input id="ph" type="file" accept="image/*" multiple></label>
 <p><label><input id="inc" type="checkbox" ${m.incognito?'checked':''}> Incognito: only people I like can see me</label></p>
 <button class="go" id="save">Save profile</button>${me?'<button class="go" id="out">Log out</button><button id="del">Delete account</button>':''}`);
@@ -106,6 +122,8 @@ function profile(){const m=me||{wants:[],photos:[],min_age:18,max_age:99},G=['Ma
  $('#out').onclick=async()=>{await db.auth.signOut();me=null;login()};
  $('#del').onclick=async()=>{if(!confirm('Delete your account for good?'))return;if(me.photos.length)await db.storage.from('photos').remove(me.photos);ok(await db.rpc('delete_me'));await db.auth.signOut();me=null;login()};}
 
-[['Swipe',swipeTab],['Likes',likesTab],['Matches',matchTab],['Profile',profile]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('#nav').append(b)});
+const icons={Swipe:'M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1-5 3-6 0 2 1 3 2 3 2-3 1-7 2-10z',Likes:'M12 20S3 14.5 3 8.8C3 4.500 9 3 12 7c3-4 9-2.500 9 1.800C21 14.500 12 20 12 20z',Chat:'M12 3a9 9 0 1 1-4.500 16.800L3 21l1.300-4.200A9 9 0 0 1 12 3z',Profile:'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c0-4 3.500-6 8-6s8 2 8 6z'};
+async function badge(){const n=ok(await db.rpc('likers')).length,b=$('#nav').children[1];b.querySelector('b')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<b>${n}</b>`)}
+[['Swipe',swipeTab],['Likes',likesTab],['Chat',matchTab],['Profile',profile]].forEach(([t,f],i)=>{const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${icons[t]}"/></svg>${t}`;if(!i)b.className='on';b.onclick=()=>{[...$('#nav').children].forEach(x=>x.classList.toggle('on',x==b));f();badge()};$('#nav').append(b)});
 start();
 </script></body></html>
