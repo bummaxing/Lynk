@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lynk moderation</title>
+<style>body{margin:0 auto;max-width:460px;padding:14px;background:#000;color:#fff;font:16px system-ui}
+section{background:#1c1c20;border-radius:18px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}img{width:31%;aspect-ratio:1;object-fit:cover;margin:1%;border-radius:10px}
+button{font:inherit;padding:10px 16px;border:0;border-radius:20px;margin-right:8px;background:#38383e;color:#fff}.ban{background:#d3170f}</style></head>
+<body><h1>Reports</h1><main id="app">Loading…</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://qrbpzxkmagsjjgtvykte.supabase.co','sb_publishable_qYe-pxOdxMHqR2e6CGajBA_yBuvGUmL'),app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function load(){
+ const a=await db.rpc('is_admin');
+ if(!a.data){app.innerHTML='Log in to Lynk with your admin account, then reload this page.';return}
+ const {data,error}=await db.rpc('admin_reports');
+ if(error){app.textContent=error.message;return}
+ app.innerHTML=data.map((r,i)=>`<section><h2>${esc(r.name)}${r.banned?' (banned)':''}</h2><p>Born ${esc(r.dob)}</p><p>${esc(r.bio)}</p>${r.photos.map(p=>`<img src="${esc(db.storage.from('photos').getPublicUrl(p).data.publicUrl)}" alt="">`).join('')}<p>Reported by ${esc(r.by||'deleted user')}: ${esc(r.reason)}</p><button class="ban" data-i="${i}" data-a="${r.banned?'unban':'ban'}">${r.banned?'Unban':'Ban'}</button><button data-i="${i}" data-a="dismiss">Dismiss report</button></section>`).join('')||'No reports.';
+ app.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=data[b.dataset.i];if(!confirm(b.textContent+'?'))return;const x=await db.rpc('admin_act',{target:r.id,report:r.rid,act:b.dataset.a});if(x.error)alert(x.error.message);load()});
+}
+load();
+</script></body></html>
